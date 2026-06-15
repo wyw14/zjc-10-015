@@ -20,6 +20,13 @@
       >
         历史记录
       </button>
+      <button
+        class="tab-btn"
+        :class="{ active: currentTab === 'heatmap' }"
+        @click="currentTab = 'heatmap'; loadHeatmap()"
+      >
+        年度热力图
+      </button>
     </div>
 
     <div v-if="loading || !todayData" class="loading">加载中...</div>
@@ -39,6 +46,15 @@
       @next-month="nextMonth"
     />
 
+    <YearlyHeatmap
+      v-else-if="currentTab === 'heatmap'"
+      :year-data="heatmapData"
+      :loading="heatmapLoading"
+      :year="heatmapYear"
+      @prev-year="prevYear"
+      @next-year="nextYear"
+    />
+
     <div v-if="toast.show" class="toast" :class="{ error: toast.isError }">
       {{ toast.message }}
     </div>
@@ -49,6 +65,7 @@
 import { ref, reactive, onMounted, watch } from 'vue'
 import TodayView from './components/TodayView.vue'
 import HistoryView from './components/HistoryView.vue'
+import YearlyHeatmap from './components/YearlyHeatmap.vue'
 
 const currentTab = ref('today')
 const loading = ref(false)
@@ -56,6 +73,9 @@ const submitting = ref(false)
 const todayData = ref(null)
 const history = ref(null)
 const historyLoading = ref(false)
+const heatmapData = ref(null)
+const heatmapLoading = ref(false)
+const heatmapYear = ref(new Date().getFullYear())
 
 const toast = reactive({
   show: false,
@@ -147,6 +167,31 @@ function nextMonth() {
     viewMonth.value++
   }
   loadHistory()
+}
+
+async function loadHeatmap() {
+  heatmapLoading.value = true
+  try {
+    const res = await fetch(`/api/yearly?year=${heatmapYear.value}`)
+    const json = await res.json()
+    if (json.success) {
+      heatmapData.value = json.data
+    }
+  } catch (e) {
+    showToast('加载热力图失败', true)
+  } finally {
+    heatmapLoading.value = false
+  }
+}
+
+function prevYear() {
+  heatmapYear.value--
+  loadHeatmap()
+}
+
+function nextYear() {
+  heatmapYear.value++
+  loadHeatmap()
 }
 
 onMounted(() => {

@@ -118,7 +118,7 @@ app.get('/api/today', (req, res) => {
     });
   } catch (err) {
     console.error(err);
-    res.status(500).json({ success: false, message: '服务器错�? });
+    res.status(500).json({ success: false, message: '服务器错误' });
   }
 });
 
@@ -151,7 +151,7 @@ app.post('/api/answer', (req, res) => {
     });
   } catch (err) {
     console.error(err);
-    res.status(500).json({ success: false, message: '服务器错�? });
+    res.status(500).json({ success: false, message: '服务器错误' });
   }
 });
 
@@ -216,7 +216,70 @@ app.get('/api/history', (req, res) => {
     });
   } catch (err) {
     console.error(err);
-    res.status(500).json({ success: false, message: '服务器错�? });
+    res.status(500).json({ success: false, message: '服务器错误' });
+  }
+});
+
+app.get('/api/yearly', (req, res) => {
+  try {
+    const data = readData();
+    const { year } = req.query;
+    const y = year ? parseInt(year) : new Date().getFullYear();
+    
+    const startDate = new Date(y, 0, 1);
+    const endDate = new Date(y, 11, 31);
+    
+    const days = {};
+    for (let d = new Date(startDate); d <= endDate; d.setDate(d.getDate() + 1)) {
+      const dateStr = getDateString(d);
+      const entry = data.answers[dateStr];
+      if (entry) {
+        days[dateStr] = {
+          question: entry.question,
+          answer: entry.answer,
+          answered: entry.answered,
+          answeredAt: entry.answeredAt
+        };
+      }
+    }
+    
+    let totalAnswered = 0;
+    let totalWords = 0;
+    let maxStreak = 0;
+    let currentStreak = 0;
+    
+    const sortedDates = Object.keys(days).sort();
+    for (const dateStr of sortedDates) {
+      const entry = days[dateStr];
+      if (entry.answered) {
+        totalAnswered++;
+        totalWords += (entry.answer || '').length;
+        currentStreak++;
+        if (currentStreak > maxStreak) {
+          maxStreak = currentStreak;
+        }
+      } else {
+        currentStreak = 0;
+      }
+    }
+    
+    res.json({
+      success: true,
+      data: {
+        year: y,
+        days,
+        stats: {
+          totalAnswered,
+          totalWords,
+          avgWords: totalAnswered > 0 ? Math.round(totalWords / totalAnswered) : 0,
+          maxStreak,
+          totalDays: Object.keys(days).length
+        }
+      }
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ success: false, message: '服务器错误' });
   }
 });
 
@@ -229,13 +292,13 @@ app.get('/api/question-bank', (req, res) => {
     });
   } catch (err) {
     console.error(err);
-    res.status(500).json({ success: false, message: '服务器错�? });
+    res.status(500).json({ success: false, message: '服务器错误' });
   }
 });
 
 app.listen(PORT, () => {
-  console.log(`每日问答后端服务已启�? http://localhost:${PORT}`);
+  console.log(`每日问答后端服务已启�? http://localhost:${PORT}`);
   const data = readData();
   ensureTodayQuestion(data);
-  console.log(`今日问题已准备就�? ${data.currentQuestion.question}`);
+  console.log(`今日问题已准备就�? ${data.currentQuestion.question}`);
 });
